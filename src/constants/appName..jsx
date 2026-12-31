@@ -1,0 +1,5 @@
+export const appName = "Rovard Enterprises"
+export const tagLine = "Quality Without Compromise"
+export const appEmail = "info@rovardenterprises.com"
+export const appPhone = "+92 300 1234567"
+export const appPhone2 = "+92 300 1234567"

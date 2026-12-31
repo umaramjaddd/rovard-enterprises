@@ -1,0 +1,218 @@
+@import "tailwindcss";
+
+@theme {
+  /* Preserved Base & Admin Palette Tokens */
+  --color-background: #FFFFFF;
+  --color-foreground: #0F172A;
+  --color-bg-cool-light: #F8FAFC;
+  --color-bg-cool-mid: #F1F5F9;
+
+  --color-card: #FFFFFF;
+  --color-muted-border: #E2E8F0;
+
+  --color-text-secondary: #64748B;
+
+  --color-primary-accent: #9B1218;
+  --color-primary-accent-hover: #B91C22;
+  --color-primary-accent-tint: #FDF2F2;
+
+  /* Reusable Gradients */
+  --background-image-brand-gradient: linear-gradient(135deg, #B91C22 0%, #9B1218 100%);
+  --background-image-soft-gradient: linear-gradient(180deg, rgba(155, 18, 24, 0.08) 0%, rgba(255, 255, 255, 0) 100%);
+
+  /* Reusable Shadows & Glows */
+  --shadow-soft-glow: 0 10px 25px -5px rgba(155, 18, 24, 0.24);
+  --shadow-diffused: 0 4px 20px -2px rgba(10, 10, 12, 0.08), 0 2px 6px -2px rgba(10, 10, 12, 0.05);
+
+  /* Typography Stacks */
+  --font-sans: var(--font-outfit), var(--font-body), 'Outfit', 'Inter', sans-serif;
+  --font-heading: var(--font-heading), 'Plus Jakarta Sans', sans-serif;
+  --font-editorial: var(--font-editorial), 'Cormorant Garamond', Georgia, serif;
+}
+
+/* --- STOREFRONT SINGLE THEME (CRIMSON #9B1218, OBSIDIAN BLACK & CRISP WHITE) --- */
+:root,
+[data-storefront-theme="light"] {
+  --sf-bg: #FFFFFF;
+  --sf-bg-soft: #FAF7F7;
+  --sf-surface: #FFFFFF;
+  --sf-surface-muted: #FDF2F2;
+  --sf-text: #0A0A0C;
+  --sf-text-muted: #27272A;
+  --sf-text-subtle: #52525B;
+  --sf-border: #E4DCDD;
+  --sf-border-hover: #9B1218;
+  --sf-btn-bg: #9B1218;
+  --sf-btn-hover: #7A0E13;
+  --sf-btn-text: #FFFFFF;
+  --sf-nav-bg: rgba(255, 255, 255, 0.94);
+  --sf-nav-border: rgba(228, 220, 221, 0.95);
+  --sf-grid-line: rgba(155, 18, 24, 0.05);
+  --sf-card-shadow: 0 16px 40px -12px rgba(10, 10, 12, 0.14);
+  --sf-glow: rgba(155, 18, 24, 0.11);
+}
+
+/* --- RESERVED DARK TOKENS (OBSIDIAN BLACK & CRIMSON) --- */
+[data-storefront-theme="dark"] {
+  --sf-bg: #0A0A0C;
+  --sf-bg-soft: #111114;
+  --sf-surface: #16161A;
+  --sf-surface-muted: #231012;
+  --sf-text: #FFFFFF;
+  --sf-text-muted: #E4E4E7;
+  --sf-text-subtle: #FCA5A5;
+  --sf-border: rgba(155, 18, 24, 0.35);
+  --sf-border-hover: #DC2626;
+  --sf-btn-bg: #9B1218;
+  --sf-btn-hover: #B91C22;
+  --sf-btn-text: #FFFFFF;
+  --sf-nav-bg: rgba(10, 10, 12, 0.92);
+  --sf-nav-border: rgba(155, 18, 24, 0.3);
+  --sf-grid-line: rgba(155, 18, 24, 0.09);
+  --sf-card-shadow: 0 24px 55px -12px rgba(0, 0, 0, 0.8);
+  --sf-glow: rgba(155, 18, 24, 0.25);
+}
+
+body {
+  background-color: var(--color-background);
+  color: var(--color-foreground);
+  font-family: var(--font-sans);
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-heading);
+  letter-spacing: -0.02em;
+}
+
+.font-editorial {
+  font-family: var(--font-editorial) !important;
+}
+
+/* Frosted glass utility classes */
+.glassmorphism {
+  background-color: rgba(255, 255, 255, 0.88) !important;
+  backdrop-filter: blur(14px) !important;
+  -webkit-backdrop-filter: blur(14px) !important;
+  border-bottom: 1px solid rgba(226, 232, 240, 0.9) !important;
+}
+
+.glassmorphism-storefront {
+  background-color: var(--sf-nav-bg) !important;
+  backdrop-filter: blur(18px) !important;
+  -webkit-backdrop-filter: blur(18px) !important;
+  border-bottom: 1px solid var(--sf-nav-border) !important;
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-10px); }
+}
+
+@keyframes float-slow {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(-14px) rotate(1.2deg); }
+}
+
+@keyframes pulse-slow {
+  0%, 100% { opacity: 0.35; transform: scale(1); }
+  50% { opacity: 0.65; transform: scale(1.08); }
+}
+
+@keyframes fade-in-slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes flyout-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-float {
+  animation: float 5.5s ease-in-out infinite;
+}
+
+.animate-float-slow {
+  animation: float-slow 7.5s ease-in-out infinite;
+}
+
+.animate-pulse-slow {
+  animation: pulse-slow 10s ease-in-out infinite;
+}
+
+.animate-fade-in-slide-up {
+  animation: fade-in-slide-up 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-flyout-enter {
+  animation: flyout-enter 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes wa-sonar {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.7;
+  }
+  70% {
+    transform: scale(1.48);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.48);
+    opacity: 0;
+  }
+}
+
+@keyframes wa-nudge {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+.animate-wa-sonar {
+  animation: wa-sonar 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.animate-wa-sonar-delayed {
+  animation: wa-sonar 2.4s cubic-bezier(0.22, 1, 0.36, 1) 1.2s infinite;
+}
+
+.animate-wa-nudge {
+  animation: wa-nudge 3.2s ease-in-out infinite;
+}
+
+/* Suppress legacy Google Translate top bar & tooltips so fixed Navbar stays aligned */
+.goog-te-banner-frame.skiptranslate,
+iframe.goog-te-banner-frame,
+.VIpgJd-ZVi9od-ORHb-OEVmcd,
+.VIpgJd-ZVi9od-l4eHX-hSRGPd,
+#goog-gt-tt,
+.goog-te-balloon-frame {
+  display: none !important;
+}
+
+body {
+  top: 0 !important;
+}
+
+.bg-grid-storefront {
+  background-size: 46px 46px;
+  background-image:
+    linear-gradient(to right, var(--sf-grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--sf-grid-line) 1px, transparent 1px);
+}
