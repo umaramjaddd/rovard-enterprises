@@ -1,358 +1,303 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import * as THREE from "three";
+import { useEffect, useRef } from "react";
+
+const MERIDIANS = [0, 30, 60, 90, 120, 150];
+const LATITUDES = [
+  { offset: -54, scale: 0.72, opacity: 0.28 },
+  { offset: -28, scale: 0.94, opacity: 0.36 },
+  { offset: 0, scale: 1.0, opacity: 0.48 },
+  { offset: 28, scale: 0.94, opacity: 0.36 },
+  { offset: 54, scale: 0.72, opacity: 0.28 },
+];
+
+const STARS = [
+  { top: "14%", left: "18%", size: 2, opacity: 0.55 },
+  { top: "22%", left: "78%", size: 2.5, opacity: 0.65 },
+  { top: "31%", left: "12%", size: 1.5, opacity: 0.4 },
+  { top: "38%", left: "86%", size: 2, opacity: 0.5 },
+  { top: "52%", left: "10%", size: 2, opacity: 0.45 },
+  { top: "59%", left: "82%", size: 1.5, opacity: 0.4 },
+  { top: "68%", left: "24%", size: 2.5, opacity: 0.55 },
+  { top: "74%", left: "72%", size: 2, opacity: 0.45 },
+  { top: "18%", left: "48%", size: 1.5, opacity: 0.35 },
+  { top: "45%", left: "66%", size: 1.5, opacity: 0.35 },
+  { top: "27%", left: "34%", size: 1.5, opacity: 0.4 },
+  { top: "64%", left: "58%", size: 1.5, opacity: 0.45 },
+];
 
 /**
- * Interactive 360-Degree 3D Global Atelier Sculpture for the Contact Section.
- * Includes safe WebGL lifecycle management (context cleanup, resize redraw)
- * and a crisp animated orbital SVG fallback if WebGL is unavailable or lost.
+ * Interactive 360-Degree 3D Global Atelier Sculpture (pure CSS-3D transforms).
+ * Guaranteed crisp rendering with zero WebGL context-loss or GPU clipping issues.
  */
 export default function Contact3DScene() {
-  const containerRef = useRef(null);
-  const [webglUnavailable, setWebglUnavailable] = useState(false);
+  const stageRef = useRef(null);
+  const sphereRef = useRef(null);
+  const ring1Ref = useRef(null);
+  const ring2Ref = useRef(null);
 
   useEffect(() => {
-    const container = containerRef.current;
-    if (!container) return;
+    const stage = stageRef.current;
+    const sphere = sphereRef.current;
+    const ring1 = ring1Ref.current;
+    const ring2 = ring2Ref.current;
+    if (!stage || !sphere || !ring1 || !ring2) return;
 
-    let animationFrameId = null;
-    let renderer = null;
+    let animId = null;
     let disposed = false;
+    let isDragging = false;
+    let lastX = 0;
+    let lastY = 0;
+    let targetRotY = -20;
+    let targetRotX = 14;
+    let currRotY = -20;
+    let currRotX = 14;
+    let lastTime = performance.now();
+    let elapsed = 0;
 
-    try {
-      const rect = container.getBoundingClientRect();
-      const width = Math.max(Math.round(rect.width || container.clientWidth || 420), 200);
-      const height = Math.max(Math.round(rect.height || container.clientHeight || 540), 200);
+    const onDown = (e) => {
+      isDragging = true;
+      lastX = e.clientX;
+      lastY = e.clientY;
+    };
 
-      const scene = new THREE.Scene();
+    const onMove = (e) => {
+      if (!isDragging) return;
+      const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      targetRotY += dx * 0.55;
+      targetRotX = Math.max(-55, Math.min(55, targetRotX - dy * 0.4));
+    };
 
-      const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 100);
-      camera.position.set(0, 0, 6.2);
+    const onUp = () => {
+      isDragging = false;
+    };
 
-      renderer = new THREE.WebGLRenderer({
-        antialias: true,
-        alpha: true,
-        powerPreference: "default",
-      });
-      renderer.setClearColor(0x000000, 0);
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
-      renderer.setSize(width, height, false);
-      renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.3;
+    stage.addEventListener("pointerdown", onDown);
+    window.addEventListener("pointermove", onMove, { passive: true });
+    window.addEventListener("pointerup", onUp);
 
-      const domEl = renderer.domElement;
-      domEl.style.width = "100%";
-      domEl.style.height = "100%";
-      domEl.style.display = "block";
+    const tick = (now) => {
+      if (disposed) return;
+      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      lastTime = now;
+      elapsed += dt;
 
-      const onContextLost = (e) => {
-        e.preventDefault();
-        if (!disposed) setWebglUnavailable(true);
-      };
-      const onContextRestored = () => {
-        if (!disposed) setWebglUnavailable(false);
-      };
-      domEl.addEventListener("webglcontextlost", onContextLost, false);
-      domEl.addEventListener("webglcontextrestored", onContextRestored, false);
-
-      container.innerHTML = "";
-      container.appendChild(domEl);
-
-      // Studio Crimson & Platinum Lighting
-      const ambientLight = new THREE.AmbientLight(0xffffff, 1.15);
-      scene.add(ambientLight);
-
-      const keyLight = new THREE.DirectionalLight(0xffffff, 4.4);
-      keyLight.position.set(5, 6, 6);
-      scene.add(keyLight);
-
-      const rimLight = new THREE.DirectionalLight(0xfca5a5, 3.4);
-      rimLight.position.set(-5, -4, 3);
-      scene.add(rimLight);
-
-      const topSpot = new THREE.PointLight(0xffffff, 22, 18);
-      topSpot.position.set(0, 4, 3);
-      scene.add(topSpot);
-
-      const masterGroup = new THREE.Group();
-      masterGroup.position.y = 0.18;
-      scene.add(masterGroup);
-
-      // 1. Faceted Obsidian-Crimson Core
-      const coreGeo = new THREE.IcosahedronGeometry(0.92, 1);
-      const coreMat = new THREE.MeshStandardMaterial({
-        color: 0x26090c,
-        metalness: 0.85,
-        roughness: 0.18,
-        flatShading: true,
-      });
-      const coreMesh = new THREE.Mesh(coreGeo, coreMat);
-      masterGroup.add(coreMesh);
-
-      // 2. Crisp Platinum-Rose Geodesic Globe Lattice
-      const globeGeo = new THREE.IcosahedronGeometry(1.36, 2);
-      const globeMat = new THREE.MeshBasicMaterial({
-        color: 0xfee2e2,
-        wireframe: true,
-        transparent: true,
-        opacity: 0.34,
-      });
-      const globeMesh = new THREE.Mesh(globeGeo, globeMat);
-      masterGroup.add(globeMesh);
-
-      // 3. Interlocking Platinum & Crimson Orbital Rings
-      const ringMatBright = new THREE.MeshStandardMaterial({
-        color: 0xffffff,
-        metalness: 0.9,
-        roughness: 0.15,
-      });
-
-      const ringMatAccent = new THREE.MeshStandardMaterial({
-        color: 0xe11d48,
-        metalness: 0.78,
-        roughness: 0.2,
-      });
-
-      const ring1Geo = new THREE.TorusGeometry(1.7, 0.028, 14, 72);
-      const ring1 = new THREE.Mesh(ring1Geo, ringMatBright);
-      ring1.rotation.x = Math.PI * 0.35;
-      ring1.rotation.y = Math.PI * 0.15;
-      masterGroup.add(ring1);
-
-      const ring2Geo = new THREE.TorusGeometry(1.96, 0.022, 12, 72);
-      const ring2 = new THREE.Mesh(ring2Geo, ringMatAccent);
-      ring2.rotation.x = -Math.PI * 0.28;
-      ring2.rotation.z = Math.PI * 0.22;
-      masterGroup.add(ring2);
-
-      // Orbiting Global Node Spheres
-      const nodeGeo = new THREE.SphereGeometry(0.072, 14, 14);
-      const nodeMat = new THREE.MeshStandardMaterial({
-        color: 0xffffff,
-        emissive: 0xffffff,
-        emissiveIntensity: 0.45,
-        metalness: 0.8,
-        roughness: 0.1,
-      });
-
-      const node1 = new THREE.Mesh(nodeGeo, nodeMat);
-      node1.position.set(1.7, 0, 0);
-      ring1.add(node1);
-
-      const node2 = new THREE.Mesh(nodeGeo, nodeMat);
-      node2.position.set(-1.7, 0, 0);
-      ring1.add(node2);
-
-      const node3 = new THREE.Mesh(nodeGeo, nodeMat);
-      node3.position.set(0, 1.96, 0);
-      ring2.add(node3);
-
-      // 4. Subtle Ambient Stardust
-      const pCount = 90;
-      const pPos = new Float32Array(pCount * 3);
-      for (let i = 0; i < pCount; i++) {
-        pPos[i * 3] = (Math.random() - 0.5) * 9;
-        pPos[i * 3 + 1] = (Math.random() - 0.5) * 9;
-        pPos[i * 3 + 2] = (Math.random() - 0.5) * 5;
+      if (!isDragging) {
+        targetRotY += dt * 16;
       }
-      const pGeo = new THREE.BufferGeometry();
-      pGeo.setAttribute("position", new THREE.BufferAttribute(pPos, 3));
-      const pMat = new THREE.PointsMaterial({
-        color: 0xffffff,
-        size: 0.036,
-        transparent: true,
-        opacity: 0.5,
-      });
-      const particles = new THREE.Points(pGeo, pMat);
-      scene.add(particles);
 
-      // Interactive Drag Rotation
-      let isDragging = false;
-      let lastX = 0;
-      let lastY = 0;
-      let targetRotY = 0;
-      let targetRotX = 0.15;
-      let currRotY = 0;
-      let currRotX = 0.15;
+      const lerp = 1 - Math.pow(1 - 0.1, dt * 60);
+      currRotY += (targetRotY - currRotY) * lerp;
+      currRotX += (targetRotX - currRotX) * lerp;
 
-      const onDown = (e) => {
-        isDragging = true;
-        lastX = e.clientX;
-        lastY = e.clientY;
-      };
+      const floatY = Math.sin(elapsed * 1.25) * 7;
+      sphere.style.transform = `translate3d(0, ${floatY}px, 0) rotateX(${currRotX}deg) rotateY(${currRotY}deg)`;
+      ring1.style.transform = `translate3d(-50%, -50%, 0) translateY(${floatY * 0.7}px) rotateX(68deg) rotateY(-18deg) rotateZ(${elapsed * 22 + currRotY * 0.35}deg)`;
+      ring2.style.transform = `translate3d(-50%, -50%, 0) translateY(${floatY * 0.7}px) rotateX(112deg) rotateY(26deg) rotateZ(${-elapsed * 16 - currRotY * 0.25}deg)`;
 
-      const onMove = (e) => {
-        if (!isDragging) return;
-        const dx = e.clientX - lastX;
-        const dy = e.clientY - lastY;
-        lastX = e.clientX;
-        lastY = e.clientY;
-        targetRotY += dx * 0.012;
-        targetRotX = Math.max(-0.8, Math.min(0.8, targetRotX + dy * 0.01));
-      };
+      animId = requestAnimationFrame(tick);
+    };
 
-      const onUp = () => {
-        isDragging = false;
-      };
+    animId = requestAnimationFrame(tick);
 
-      domEl.addEventListener("pointerdown", onDown);
-      window.addEventListener("pointermove", onMove, { passive: true });
-      window.addEventListener("pointerup", onUp);
-
-      const handleResize = () => {
-        if (!container || disposed) return;
-        const r = container.getBoundingClientRect();
-        const w = Math.max(Math.round(r.width || container.clientWidth || 420), 200);
-        const h = Math.max(Math.round(r.height || container.clientHeight || 540), 200);
-        camera.aspect = w / h;
-        camera.updateProjectionMatrix();
-        renderer.setSize(w, h, false);
-        renderer.render(scene, camera);
-      };
-
-      const resizeObserver = new ResizeObserver(handleResize);
-      resizeObserver.observe(container);
-
-      const clock = new THREE.Clock();
-      let elapsed = 0;
-      let isInView = true;
-
-      const animate = () => {
-        if (disposed || !isInView || document.hidden) {
-          animationFrameId = null;
-          return;
-        }
-        animationFrameId = requestAnimationFrame(animate);
-        const dt = Math.min(clock.getDelta(), 0.05);
-        elapsed += dt;
-
-        if (!isDragging) {
-          targetRotY += 0.21 * dt;
-        }
-
-        const lerpFactor = 1 - Math.pow(1 - 0.08, dt * 60);
-        currRotY += (targetRotY - currRotY) * lerpFactor;
-        currRotX += (targetRotX - currRotX) * lerpFactor;
-
-        masterGroup.rotation.y = currRotY;
-        masterGroup.rotation.x = currRotX;
-        masterGroup.position.y = 0.18 + Math.sin(elapsed * 1.1) * 0.08;
-
-        coreMesh.rotation.y = -elapsed * 0.25;
-        globeMesh.rotation.z = elapsed * 0.08;
-        ring1.rotation.z = elapsed * 0.3;
-        ring2.rotation.z = -elapsed * 0.22;
-        particles.rotation.y = elapsed * 0.02;
-
-        renderer.render(scene, camera);
-      };
-
-      const startLoop = () => {
-        if (!disposed && isInView && !document.hidden && animationFrameId === null) {
-          clock.getDelta();
-          animate();
-        }
-      };
-
-      const stopLoop = () => {
-        if (animationFrameId !== null) {
-          cancelAnimationFrame(animationFrameId);
-          animationFrameId = null;
-        }
-      };
-
-      renderer.render(scene, camera);
-      startLoop();
-
-      const observer = new IntersectionObserver(
-        ([entry]) => {
-          isInView = Boolean(entry?.isIntersecting);
-          if (isInView) startLoop();
-          else stopLoop();
-        },
-        { threshold: 0.01 }
-      );
-      observer.observe(container);
-
-      const onVisibilityChange = () => {
-        if (document.hidden) stopLoop();
-        else startLoop();
-      };
-      document.addEventListener("visibilitychange", onVisibilityChange);
-
-      return () => {
-        disposed = true;
-        stopLoop();
-        observer.disconnect();
-        document.removeEventListener("visibilitychange", onVisibilityChange);
-        domEl.removeEventListener("webglcontextlost", onContextLost);
-        domEl.removeEventListener("webglcontextrestored", onContextRestored);
-        domEl.removeEventListener("pointerdown", onDown);
-        window.removeEventListener("pointermove", onMove);
-        window.removeEventListener("pointerup", onUp);
-        resizeObserver.disconnect();
-        coreGeo.dispose();
-        coreMat.dispose();
-        globeGeo.dispose();
-        globeMat.dispose();
-        ring1Geo.dispose();
-        ring2Geo.dispose();
-        ringMatBright.dispose();
-        ringMatAccent.dispose();
-        nodeGeo.dispose();
-        nodeMat.dispose();
-        pGeo.dispose();
-        pMat.dispose();
-        renderer.forceContextLoss?.();
-        renderer.dispose();
-      };
-    } catch (err) {
-      console.warn("Contact WebGL fallback triggered:", err);
-      queueMicrotask(() => {
-        if (!disposed) setWebglUnavailable(true);
-      });
-    }
+    return () => {
+      disposed = true;
+      if (animId !== null) cancelAnimationFrame(animId);
+      stage.removeEventListener("pointerdown", onDown);
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+    };
   }, []);
-
-  if (webglUnavailable) {
-    return (
-      <div
-        aria-hidden="true"
-        className="absolute inset-0 flex items-center justify-center pointer-events-none"
-        style={{ zIndex: 1 }}
-      >
-        <svg
-          viewBox="0 0 360 360"
-          className="w-[78%] max-w-[320px] opacity-85"
-          fill="none"
-        >
-          <circle cx="180" cy="170" r="76" fill="url(#rvCore)" stroke="rgba(255,255,255,0.28)" strokeWidth="1" />
-          <ellipse cx="180" cy="170" rx="126" ry="44" stroke="rgba(255,255,255,0.68)" strokeWidth="1.8" transform="rotate(-24 180 170)" />
-          <ellipse cx="180" cy="170" rx="146" ry="52" stroke="rgba(252,165,165,0.62)" strokeWidth="1.4" transform="rotate(28 180 170)" />
-          <ellipse cx="180" cy="170" rx="76" ry="26" stroke="rgba(254,226,226,0.35)" strokeWidth="1" />
-          <ellipse cx="180" cy="170" rx="28" ry="76" stroke="rgba(254,226,226,0.3)" strokeWidth="1" />
-          <circle cx="294" cy="118" r="5" fill="#FFFFFF" />
-          <circle cx="64" cy="222" r="4.5" fill="#FFFFFF" />
-          <circle cx="248" cy="242" r="4" fill="#FCA5A5" />
-          <defs>
-            <radialGradient id="rvCore" cx="35%" cy="30%" r="70%">
-              <stop offset="0%" stopColor="#DC2626" stopOpacity="0.9" />
-              <stop offset="55%" stopColor="#450A0E" stopOpacity="0.95" />
-              <stop offset="100%" stopColor="#0A0A0C" stopOpacity="1" />
-            </radialGradient>
-          </defs>
-        </svg>
-      </div>
-    );
-  }
 
   return (
     <div
-      ref={containerRef}
+      ref={stageRef}
       title="Drag to spin 3D Global Atelier"
-      className="absolute inset-0 w-full h-full cursor-grab active:cursor-grabbing touch-pan-y"
-      style={{ zIndex: 1 }}
-    />
+      className="cursor-grab active:cursor-grabbing touch-pan-y select-none"
+      style={{
+        position: "absolute",
+        inset: 0,
+        zIndex: 1,
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        perspective: "920px",
+        paddingBottom: "38px",
+      }}
+    >
+      {/* Subtle ambient stardust */}
+      {STARS.map((s, idx) => (
+        <span
+          key={idx}
+          aria-hidden="true"
+          className="pointer-events-none rounded-full"
+          style={{
+            position: "absolute",
+            top: s.top,
+            left: s.left,
+            width: `${s.size}px`,
+            height: `${s.size}px`,
+            backgroundColor: "#FFFFFF",
+            opacity: s.opacity,
+            boxShadow: "0 0 6px rgba(255,255,255,0.65)",
+          }}
+        />
+      ))}
+
+      {/* Soft halo behind the globe */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none"
+        style={{
+          position: "relative",
+          width: "280px",
+          height: "280px",
+          maxWidth: "82%",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          transformStyle: "preserve-3d",
+        }}
+      >
+        <div
+          style={{
+            position: "absolute",
+            width: "220px",
+            height: "220px",
+            borderRadius: "9999px",
+            background:
+              "radial-gradient(circle, rgba(220,38,38,0.42) 0%, rgba(155,18,24,0.18) 45%, transparent 72%)",
+          }}
+        />
+
+        {/* Luminous solid inner core sphere */}
+        <div
+          style={{
+            position: "absolute",
+            width: "148px",
+            height: "148px",
+            borderRadius: "9999px",
+            background:
+              "radial-gradient(circle at 32% 28%, #DC2626 0%, #7F1D1D 38%, #2B0709 72%, #0A0A0C 100%)",
+            boxShadow:
+              "inset -16px -18px 34px rgba(0,0,0,0.65), inset 10px 10px 26px rgba(254,202,202,0.28), 0 0 42px rgba(155,18,24,0.45)",
+            border: "1px solid rgba(254,226,226,0.22)",
+          }}
+        />
+
+        {/* True 3D wireframe globe (meridians + latitudes) */}
+        <div
+          ref={sphereRef}
+          style={{
+            position: "absolute",
+            width: "164px",
+            height: "164px",
+            transformStyle: "preserve-3d",
+          }}
+        >
+          {MERIDIANS.map((deg) => (
+            <div
+              key={deg}
+              style={{
+                position: "absolute",
+                inset: 0,
+                borderRadius: "9999px",
+                border: "1px solid rgba(254,226,226,0.34)",
+                transform: `rotateY(${deg}deg)`,
+              }}
+            />
+          ))}
+          {LATITUDES.map((lat, i) => (
+            <div
+              key={i}
+              style={{
+                position: "absolute",
+                inset: 0,
+                borderRadius: "9999px",
+                border: "1px solid rgba(255,255,255,0.42)",
+                opacity: lat.opacity,
+                transform: `translateY(${lat.offset}px) rotateX(90deg) scale(${lat.scale})`,
+              }}
+            />
+          ))}
+        </div>
+
+        {/* Interlocking Orbital Ring 1 (Platinum) */}
+        <div
+          ref={ring1Ref}
+          style={{
+            position: "absolute",
+            top: "50%",
+            left: "50%",
+            width: "248px",
+            height: "248px",
+            borderRadius: "9999px",
+            border: "2px solid rgba(255,255,255,0.72)",
+            boxShadow: "0 0 14px rgba(255,255,255,0.22)",
+            transformStyle: "preserve-3d",
+          }}
+        >
+          <span
+            style={{
+              position: "absolute",
+              top: "-5px",
+              left: "50%",
+              width: "10px",
+              height: "10px",
+              marginLeft: "-5px",
+              borderRadius: "9999px",
+              backgroundColor: "#FFFFFF",
+              boxShadow: "0 0 14px #FFFFFF, 0 0 26px rgba(255,255,255,0.75)",
+            }}
+          />
+          <span
+            style={{
+              position: "absolute",
+              bottom: "-4px",
+              left: "50%",
+              width: "8px",
+              height: "8px",
+              marginLeft: "-4px",
+              borderRadius: "9999px",
+              backgroundColor: "#FECACA",
+              boxShadow: "0 0 12px rgba(252,165,165,0.9)",
+            }}
+          />
+        </div>
+
+        {/* Interlocking Orbital Ring 2 (Crimson) */}
+        <div
+          ref={ring2Ref}
+          style={{
+            position: "absolute",
+            top: "50%",
+            left: "50%",
+            width: "276px",
+            height: "276px",
+            borderRadius: "9999px",
+            border: "1.5px solid rgba(248,113,113,0.75)",
+            boxShadow: "0 0 12px rgba(220,38,38,0.28)",
+            transformStyle: "preserve-3d",
+          }}
+        >
+          <span
+            style={{
+              position: "absolute",
+              right: "-5px",
+              top: "50%",
+              width: "9px",
+              height: "9px",
+              marginTop: "-4.5px",
+              borderRadius: "9999px",
+              backgroundColor: "#FCA5A5",
+              boxShadow: "0 0 14px rgba(248,113,113,0.95)",
+            }}
+          />
+        </div>
+      </div>
+    </div>
   );
 }
